@@ -2,8 +2,6 @@
 
 **Self-hosted, open-source** 3D endless runner in the style of Subway Surfers, starring Tux-style penguins as a tribute to Linux. No accounts, no tracking, no ads, no build step. It is a static site you can run anywhere.
 
-**Play:** https://j4s3ph4.github.io/recon-runner/
-
 ## Features
 - Three-lane 3D runner: dodge trains, jump gifts and enemy penguins, slide under candy-cane bars, collect coins.
 - **5 themes:** Christmas, Terminal, Ubuntu, Arch, Debian. Pick one on the title screen and your choice is remembered.
