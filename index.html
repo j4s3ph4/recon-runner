@@ -4,7 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RECON RUNNER 3D</title>
-<link rel="icon" href="data:,">
+<meta name="description" content="3D Christmas penguin endless runner, a tribute to Linux and Tux. Installable on any device.">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d1624">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Recon">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:ui-monospace,Menlo,monospace}
 html,body{height:100%;background:#0d1624;color:#e8f1fa;overflow:hidden;touch-action:none}
@@ -18,11 +26,13 @@ button{background:#fff;color:#000;border:none;padding:14px 34px;font-weight:900;
 </style>
 </head>
 <body>
-<div id="hud"><div id="score">0</div><div id="coins">🐟 0</div><div id="best">best 0</div></div>
+<div id="hud"><div id="score">0</div><div id="coins">🎄 0</div><div id="best">best 0</div></div>
 <div id="title">
-  <h1>RECON RUNNER</h1><h2>3D PENGUIN EDITION</h2>
-  <p>swipe / arrows: change lane<br>up / swipe up: jump over ice &amp; penguins<br>down / swipe down: belly-slide under bars<br>dodge the trains</p>
+  <h1>RECON RUNNER</h1><h2>🎄 CHRISTMAS EDITION 🎄</h2>
+  <p>swipe / arrows: change lane<br>up / swipe up: jump over ice &amp; penguins<br>down / swipe down: belly-slide under bars<br>dodge the trains<br>🐧 a tribute to Linux: long live Tux</p>
   <button id="play">RUN</button>
+  <button id="install" style="display:none;margin-top:10px;background:none;color:#9db3c8;border:1px solid #9db3c8">INSTALL APP</button>
+  <p id="ioshint" style="display:none;margin:12px 0 0">iPhone/iPad: tap Share, then Add to Home Screen</p>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -41,13 +51,13 @@ scene.add(new THREE.HemisphereLight(0xcfe6ff,0x223344,.95));
 const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(5,10,6);scene.add(sun);
 
 // ---------- shared geometry / materials ----------
-const G={s:new THREE.SphereGeometry(1,16,12),b:new THREE.BoxGeometry(1,1,1),c:new THREE.ConeGeometry(.12,.35,8),y:new THREE.CylinderGeometry(.35,.35,.08,16)};
+const G={s:new THREE.SphereGeometry(1,16,12),b:new THREE.BoxGeometry(1,1,1),c:new THREE.ConeGeometry(.12,.35,8),y:new THREE.CylinderGeometry(.35,.35,.08,16),hat:new THREE.ConeGeometry(.3,.6,12),tree:new THREE.ConeGeometry(1,1.6,10)};
 const M=c=>new THREE.MeshLambertMaterial({color:c});
-const mat={dark:M(0x1b2433),white:M(0xf4f7fa),orange:M(0xff9a1f),red:M(0x8a2433),black:M(0x000000),gold:M(0xffd24a),ice:M(0x8fb8d8),ice2:M(0x9ed3f0),win:M(0xcfe8ff),post:M(0x8a95a5)};
+const mat={dark:M(0x1b2433),white:M(0xf4f7fa),orange:M(0xf2b50a),red:M(0x8a2433),black:M(0x000000),gold:M(0xffd24a),ice:M(0x8fb8d8),ice2:M(0x9ed3f0),win:M(0xcfe8ff),post:M(0xf4f7fa),red2:M(0xc0392b),green:M(0x1f7a3a),pine:M(0x1d5c34),trunk:M(0x5a3b22),santa:M(0xd8232a)};
 function mesh(g,m,sx,sy,sz,x,y,z){const o=new THREE.Mesh(g,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);return o}
 
 // ---------- 3D penguin (faces -z) ----------
-function penguin(dark=mat.dark){
+function penguin(dark=mat.dark,hatMat=mat.santa){
   const g=new THREE.Group(),b=new THREE.Group();g.add(b);
   b.add(mesh(G.s,dark,.55,.8,.5,0,.85,0));
   b.add(mesh(G.s,mat.white,.42,.65,.3,0,.8,-.28));
@@ -57,6 +67,9 @@ function penguin(dark=mat.dark){
     b.add(mesh(G.s,mat.white,.09,.09,.05,s*.15,1.82,-.3));
     b.add(mesh(G.s,mat.black,.045,.045,.03,s*.15,1.82,-.34));
   }
+  const hat=mesh(G.hat,hatMat,1,1,1,0,2.3,.04);hat.rotation.x=.4;b.add(hat);
+  b.add(mesh(G.s,mat.white,.34,.08,.34,0,2.0,0));
+  b.add(mesh(G.s,mat.white,.09,.09,.09,0,2.58,.16));
   const fl=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.55,1.3,0);p.add(mesh(G.b,dark,.1,.6,.25,s*.05,-.3,0));b.add(p);return p});
   const ft=[-1,1].map(s=>{const f=mesh(G.b,mat.orange,.22,.08,.4,s*.2,.05,-.15);b.add(f);return f});
   g.userData={b,fl,ft};return g;
@@ -73,10 +86,19 @@ function animPenguin(p,t,mode){
 const snow=mesh(G.b,M(0xc9d8e6),200,.02,420,0,-.02,-150);scene.add(snow);
 scene.add(mesh(G.b,M(0x2b3548),8.4,.04,420,0,0,-150));
 const ties=[];for(let i=0;i<40;i++){const m=mesh(G.b,M(0x3d4a63),8,.06,.5,0,.03,-i*5);scene.add(m);ties.push(m)}
+const lightCols=[0xff3b3b,0xffd24a,0x4aa3ff,0x5dff7a].map(c=>new THREE.MeshBasicMaterial({color:c}));
+function tree(g,x,k){
+  g.add(mesh(G.b,mat.trunk,.7*k,1.2*k,.7*k,x,.6*k,0));
+  for(let i=0;i<3;i++){
+    const s=(3.2-i*.8)*k;g.add(mesh(G.tree,mat.pine,s,s,s,x,(1.6+i*1.9)*k,0));
+    for(let j=0;j<5;j++){const a=Math.random()*6.28,r=s*.4;g.add(mesh(G.s,lightCols[(j+i)%4],.12,.12,.12,x+Math.cos(a)*r,(1.2+i*1.9)*k+Math.random()*.6,Math.sin(a)*r))}
+  }
+  g.add(mesh(G.s,mat.gold,.3*k,.3*k,.3*k,x,(1.6+3*1.9)*k-.1,0));
+}
 const slots=[];
 for(let i=0;i<14;i++){
   const side=i%2?1:-1,g=new THREE.Group(),h=3+Math.random()*7;
-  g.add(mesh(G.b,mat.ice,4,h,4,side*(10+Math.random()*3),h/2,0));
+  tree(g,side*(9+Math.random()*4),1+Math.random()*.8);
   g.add(mesh(G.b,mat.ice2,1.4,.7,1.4,side*6,.35,0));
   const p=penguin();p.scale.setScalar(1.1);p.position.set(side*6,.7,0);p.rotation.y=side*Math.PI/2;g.add(p);
   g.position.z=-i*14;scene.add(g);slots.push({g,p,side});
@@ -86,6 +108,14 @@ function scroll(d){
   for(const s of slots){s.g.position.z+=d;if(s.g.position.z>14)s.g.position.z-=196}
 }
 
+// ---------- snowfall ----------
+const NF=700,fp=new Float32Array(NF*3);
+for(let i=0;i<NF;i++){fp[i*3]=(Math.random()-.5)*50;fp[i*3+1]=Math.random()*25;fp[i*3+2]=-Math.random()*110+10}
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
+const pts=new THREE.Points(fg,new THREE.PointsMaterial({color:0xffffff,size:.18,transparent:true,opacity:.85}));
+pts.frustumCulled=false;scene.add(pts);
+function snowfall(dt){for(let i=0;i<NF;i++){const k=i*3;fp[k+1]-=dt*(2+(i%5)*.4);fp[k]+=Math.sin(t+i)*dt*.4;if(fp[k+1]<0)fp[k+1]=25}fg.attributes.position.needsUpdate=true}
+
 // ---------- player ----------
 const P=penguin();P.scale.setScalar(1.3);scene.add(P);
 
@@ -94,16 +124,16 @@ let obstacles=[],coins=[];
 function make(type){
   const g=new THREE.Group();
   if(type==='train'){
-    const c=[0x3b6ea5,0xb23a48,0x2e8b57][Math.floor(Math.random()*3)];
-    g.add(mesh(G.b,M(c),2,3.2,7,0,1.6,0));g.add(mesh(G.b,mat.win,2.04,.7,6.4,0,2.3,0));g.userData={type,d:7,h:3.2};
+    const c=[0xb23a48,0x1f7a3a,0xc0392b][Math.floor(Math.random()*3)];
+    g.add(mesh(G.b,M(c),2,3.2,7,0,1.6,0));g.add(mesh(G.b,mat.win,2.04,.7,6.4,0,2.3,0));g.add(mesh(G.b,mat.white,2.1,.3,7.1,0,3.3,0));g.userData={type,d:7,h:3.2};
   }else if(type==='bar'){
-    g.add(mesh(G.b,mat.orange,2.4,.5,.5,0,1.55,0));
+    for(let i=0;i<6;i++)g.add(mesh(G.b,i%2?mat.white:mat.red2,.4,.5,.5,-1+i*.4,1.55,0));
     for(const s of[-1,1])g.add(mesh(G.b,mat.post,.2,1.8,.2,s*1.1,.9,0));
     g.userData={type,d:.6,h:1.9};
   }else if(type==='step'){
-    g.add(mesh(G.b,mat.ice2,2,1,1.2,0,.5,0));g.userData={type,d:1.2,h:1};
+    const gc=[mat.red2,mat.green,mat.gold][Math.floor(Math.random()*3)];g.add(mesh(G.b,gc,2,1,1.2,0,.5,0));g.add(mesh(G.b,mat.white,.25,1.02,1.22,0,.5,0));g.add(mesh(G.b,mat.white,2.02,.25,.25,0,.5,0));g.userData={type,d:1.2,h:1};
   }else{
-    const p=penguin(mat.red);p.scale.setScalar(.85);p.rotation.y=Math.PI;g.add(p);g.userData={type:'peng',d:1,h:1.8};
+    const p=penguin(mat.red,mat.green);p.scale.setScalar(.85);p.rotation.y=Math.PI;g.add(p);g.userData={type:'peng',d:1,h:1.8};
   }
   return g;
 }
@@ -113,7 +143,7 @@ function spawnRow(z){
   if(Math.random()<.75){
     const x=L[lanes[n]],arc=Math.random()<.4;
     for(let i=0;i<5;i++){
-      const c=new THREE.Group(),m=new THREE.Mesh(G.y,mat.gold);m.rotation.x=Math.PI/2;c.add(m);
+      const c=new THREE.Group(),m=mesh(G.s,i%2?mat.gold:mat.red2,.32,.32,.32,0,0,0);c.add(m);c.add(mesh(G.b,mat.gold,.12,.1,.12,0,.34,0));
       c.position.set(x,arc?1+Math.sin(i/4*Math.PI)*1.6:1,z-i*2.2);scene.add(c);coins.push(c);
     }
   }
@@ -162,7 +192,7 @@ function update(dt){
   obstacles=obstacles.filter(o=>o.position.z<10||(scene.remove(o),false));
   coins=coins.filter(c=>c.position.z<10||(scene.remove(c),false));
   score=Math.floor(dist/5)+gotCoins*10;
-  $('score').textContent=score;$('coins').textContent='🐟 '+gotCoins;
+  $('score').textContent=score;$('coins').textContent='🎄 '+gotCoins;
   P.position.set(px,y,0);
   animPenguin(P,t,slideT>0&&!air?'slide':air?'jump':'run');
   scroll(speed*dt);
@@ -178,6 +208,7 @@ function frame(ts){
   }else{
     P.position.set(0,0,0);animPenguin(P,t,'idle');scroll(5*dt);
   }
+  snowfall(dt);
   for(const s of slots)animPenguin(s.p,t+s.g.id,'idle');
   const cxp=state==='title'?Math.sin(t*.4)*2:px*.6;
   cam.position.set(cxp,5.2,9.5);cam.lookAt(px*.3,1.6,-10);
@@ -202,6 +233,14 @@ addEventListener('touchend',e=>{
   else{if(dy<-30)jump();else if(dy>30)slide()}
 });
 requestAnimationFrame(frame);
+
+// ---------- install (PWA) ----------
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let dip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('install').style.display='inline-block'});
+$('install').onclick=async()=>{if(!dip)return;dip.prompt();await dip.userChoice;dip=null;$('install').style.display='none'};
+addEventListener('appinstalled',()=>{$('install').style.display='none'});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone)$('ioshint').style.display='block';
 </script>
 </body>
 </html>
