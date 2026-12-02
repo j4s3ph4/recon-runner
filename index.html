@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>RECON RUNNER 3D</title>
-<meta name="description" content="3D Christmas penguin endless runner, a tribute to Linux and Tux. Installable on any device.">
+<meta name="description" content="Self-hosted, open-source 3D Linux penguin endless runner. Tux tribute, 5 distro themes, chiptune music, installable on any device.">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0d1624">
@@ -20,17 +20,23 @@ canvas{display:block;position:fixed;inset:0}
 #hud{position:fixed;top:0;left:0;right:0;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0;display:flex;justify-content:space-between;pointer-events:none;z-index:5;font-weight:900;font-size:18px;text-shadow:0 1px 4px #000}
 #title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 20px 12vh;text-align:center;z-index:10;background:linear-gradient(transparent 30%,rgba(13,22,36,.85))}
 #title h1{font-size:26px;letter-spacing:6px}
-#title h2{font-size:12px;letter-spacing:4px;color:#ff9a1f;margin:6px 0 14px}
+#title h2{font-size:12px;letter-spacing:4px;color:var(--a,#ff9a1f);margin:6px 0 14px}
 #title p{color:#9db3c8;font-size:12px;line-height:1.5;max-width:300px;margin-bottom:20px}
 button{background:#fff;color:#000;border:none;padding:14px 34px;font-weight:900;letter-spacing:2px;cursor:pointer;border-radius:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:340px;margin-bottom:16px}
+.chips button{padding:7px 10px;font-size:11px;letter-spacing:0;background:rgba(255,255,255,.08);color:#cfe0f0;border:1px solid #445}
+.chips button.on{background:var(--a,#ff9a1f);color:#000;border-color:var(--a,#ff9a1f)}
+#mute{position:fixed;right:12px;top:calc(40px + env(safe-area-inset-top,0px));z-index:15;background:none;color:#fff;padding:6px;font-size:18px}
 </style>
 </head>
 <body>
 <div id="hud"><div id="score">0</div><div id="coins">🎄 0</div><div id="best">best 0</div></div>
+<button id="mute">🔊</button>
 <div id="title">
-  <h1>RECON RUNNER</h1><h2>🎄 CHRISTMAS EDITION 🎄</h2>
+  <h1>RECON RUNNER</h1><h2 id="sub"></h2>
   <p>swipe / arrows: change lane<br>up / swipe up: jump over ice &amp; penguins<br>down / swipe down: belly-slide under bars<br>dodge the trains<br>🐧 a tribute to Linux: long live Tux</p>
-  <button id="play">RUN</button>
+  <div class="chips" id="chips"></div>
+  <button id="play">$ sudo ./run</button>
   <button id="install" style="display:none;margin-top:10px;background:none;color:#9db3c8;border:1px solid #9db3c8">INSTALL APP</button>
   <p id="ioshint" style="display:none;margin:12px 0 0">iPhone/iPad: tap Share, then Add to Home Screen</p>
 </div>
@@ -38,6 +44,7 @@ button{background:#fff;color:#000;border:none;padding:14px 34px;font-weight:900;
 <script>
 const $=id=>document.getElementById(id);
 const L=[-2.4,0,2.4];
+let T;
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 document.body.prepend(renderer.domElement);
@@ -83,9 +90,9 @@ function animPenguin(p,t,mode){
 }
 
 // ---------- world ----------
-const snow=mesh(G.b,M(0xc9d8e6),200,.02,420,0,-.02,-150);scene.add(snow);
-scene.add(mesh(G.b,M(0x2b3548),8.4,.04,420,0,0,-150));
-const ties=[];for(let i=0;i<40;i++){const m=mesh(G.b,M(0x3d4a63),8,.06,.5,0,.03,-i*5);scene.add(m);ties.push(m)}
+const snow=mesh(G.b,M(0xc9d8e6),200,.02,420,0,-.02,-150);scene.add(snow);const trackM=M(0x2b3548),tieM=M(0x3d4a63);
+scene.add(mesh(G.b,trackM,8.4,.04,420,0,0,-150));
+const ties=[];for(let i=0;i<40;i++){const m=mesh(G.b,tieM,8,.06,.5,0,.03,-i*5);scene.add(m);ties.push(m)}
 const lightCols=[0xff3b3b,0xffd24a,0x4aa3ff,0x5dff7a].map(c=>new THREE.MeshBasicMaterial({color:c}));
 function tree(g,x,k){
   g.add(mesh(G.b,mat.trunk,.7*k,1.2*k,.7*k,x,.6*k,0));
@@ -124,7 +131,7 @@ let obstacles=[],coins=[];
 function make(type){
   const g=new THREE.Group();
   if(type==='train'){
-    const c=[0xb23a48,0x1f7a3a,0xc0392b][Math.floor(Math.random()*3)];
+    const c=T.trains[Math.floor(Math.random()*T.trains.length)];
     g.add(mesh(G.b,M(c),2,3.2,7,0,1.6,0));g.add(mesh(G.b,mat.win,2.04,.7,6.4,0,2.3,0));g.add(mesh(G.b,mat.white,2.1,.3,7.1,0,3.3,0));g.userData={type,d:7,h:3.2};
   }else if(type==='bar'){
     for(let i=0;i<6;i++)g.add(mesh(G.b,i%2?mat.white:mat.red2,.4,.5,.5,-1+i*.4,1.55,0));
@@ -157,16 +164,16 @@ $('best').textContent='best '+best;
 function start(){
   clearAll();speed=18;dist=0;gotCoins=0;score=0;lane=1;px=0;y=0;vy=0;air=false;slideT=0;spawnAcc=0;gap=26;
   spawnRow(-60);spawnRow(-90);spawnRow(-120);
-  P.rotation.set(0,0,0);state='play';$('title').style.display='none';
+  P.rotation.set(0,0,0);state='play';$('title').style.display='none';$('sub').textContent=T.sub;
 }
 function die(){
-  state='dead';deadT=0;
+  state='dead';deadT=0;sfx(220,.7,'sawtooth',-180);$('sub').textContent='☠ KERNEL PANIC ☠';
   best=Math.max(best,score);
   try{localStorage.setItem('recon3d_best',best)}catch(e){}
   $('best').textContent='best '+best;
 }
 function moveLane(d){if(state==='play')lane=Math.max(0,Math.min(2,lane+d))}
-function jump(){if(state==='play'&&!air){air=true;vy=13;slideT=0}}
+function jump(){if(state==='play'&&!air){air=true;vy=13;slideT=0;sfx(300,.16,"square",350)}}
 function slide(){if(state!=='play')return;if(air)vy=-22;else slideT=.7}
 
 function update(dt){
@@ -187,12 +194,12 @@ function update(dt){
   for(const c of coins){
     c.position.z+=speed*dt;c.rotation.y+=dt*5;
     if(c.userData.got)continue;
-    if(Math.abs(c.position.z)<.9&&Math.abs(c.position.x-px)<1.1&&Math.abs(y+1.1-c.position.y)<1.3){c.userData.got=true;c.visible=false;gotCoins++}
+    if(Math.abs(c.position.z)<.9&&Math.abs(c.position.x-px)<1.1&&Math.abs(y+1.1-c.position.y)<1.3){c.userData.got=true;c.visible=false;gotCoins++;sfx(880,.09,"square",500)}
   }
   obstacles=obstacles.filter(o=>o.position.z<10||(scene.remove(o),false));
   coins=coins.filter(c=>c.position.z<10||(scene.remove(c),false));
   score=Math.floor(dist/5)+gotCoins*10;
-  $('score').textContent=score;$('coins').textContent='🎄 '+gotCoins;
+  $('score').textContent=score;$('coins').textContent=T.coin+' '+gotCoins;
   P.position.set(px,y,0);
   animPenguin(P,t,slideT>0&&!air?'slide':air?'jump':'run');
   scroll(speed*dt);
@@ -204,7 +211,7 @@ function frame(ts){
   if(state==='play')update(dt);
   else if(state==='dead'){
     deadT+=dt;P.rotation.x=-Math.min(deadT*4,1.5);P.position.y=Math.max(0,.4-deadT);
-    if(deadT>.9&&$('title').style.display==='none'){$('play').textContent='RUN AGAIN — '+score;$('title').style.display='flex'}
+    if(deadT>.9&&$('title').style.display==='none'){$('play').textContent='$ sudo !! — '+score;$('title').style.display='flex'}
   }else{
     P.position.set(0,0,0);animPenguin(P,t,'idle');scroll(5*dt);
   }
@@ -215,8 +222,63 @@ function frame(ts){
   renderer.render(scene,cam);
 }
 
+// ---------- themes ----------
+const ex=l=>l.flatMap(([m,b])=>[m,...Array(b*2-1).fill(0)]);
+const JB=ex([[64,1],[64,1],[64,2],[64,1],[64,1],[64,2],[64,1],[67,1],[60,1.5],[62,.5],[64,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[64,1],[64,1],[64,.5],[64,.5],[64,1],[62,1],[62,1],[64,1],[62,2],[67,2]]);
+const THEMES=[
+{name:'Christmas',sub:'🎄 CHRISTMAS EDITION 🎄',coin:'🎄',a:'#ff9a1f',bg:0x0d1624,ground:0xc9d8e6,track:0x2b3548,tie:0x3d4a63,deco:0x1d5c34,lights:[0xff3b3b,0xffd24a,0x4aa3ff,0x5dff7a],trains:[0xb23a48,0x1f7a3a,0xc0392b],c1:0xc0392b,c2:0x1f7a3a,hat:0xd8232a,snow:0xffffff,root:60,bpm:140,wave:'square',mel:JB},
+{name:'Terminal',sub:'> ROOT@TUX:~# ./RUN',coin:'$',a:'#00ff41',bg:0x000a03,ground:0x03140a,track:0x04200d,tie:0x0a4a1f,deco:0x0a5c25,lights:[0x00ff41,0x00cc33],trains:[0x0b6b2a,0x044d1c,0x13a03e],c1:0x00aa2c,c2:0x007a20,hat:0x00ff41,snow:0x00ff41,root:57,scale:[0,3,5,7,10],bpm:132,wave:'sawtooth',seed:7},
+{name:'Ubuntu',sub:'● UBUNTU EDITION ●',coin:'●',a:'#e95420',bg:0x1e0016,ground:0x3a0d2e,track:0x2c001e,tie:0x77216f,deco:0x77216f,lights:[0xe95420,0xffffff,0xf99b0c],trains:[0xe95420,0x77216f,0xae3a1a],c1:0xe95420,c2:0x77216f,hat:0xe95420,snow:0xf6c3a5,root:62,scale:[0,2,4,7,9],bpm:118,wave:'triangle',seed:3},
+{name:'Arch',sub:'I USE ARCH BTW',coin:'◆',a:'#1793d1',bg:0x07121c,ground:0x10283a,track:0x0b1c2b,tie:0x1793d1,deco:0x0f6d9c,lights:[0x1793d1,0xffffff],trains:[0x1793d1,0x0f6d9c,0x2a4a63],c1:0x1793d1,c2:0x0f4d70,hat:0x1793d1,snow:0xbfe6ff,root:60,scale:[0,2,3,5,7,9,10],bpm:124,wave:'square',seed:11},
+{name:'Debian',sub:'🌀 DEBIAN EDITION 🌀',coin:'@',a:'#d70a53',bg:0x16060d,ground:0x2a0e18,track:0x1f0910,tie:0x6b1030,deco:0x8a0f3a,lights:[0xd70a53,0xffffff],trains:[0xa80030,0x6b1030,0xd70a53],c1:0xd70a53,c2:0x6b1030,hat:0xd70a53,snow:0xffd0df,root:59,scale:[0,2,3,5,7,8,11],bpm:128,wave:'sawtooth',seed:5}
+];
+let melody=[];
+function build(th){
+  if(th.mel)return th.mel;
+  let s=th.seed*9301+49297,r=()=>(s=(s*9301+49297)%233280)/233280,i=2,m=[];
+  for(let k=0;k<32;k++){if(k%2===0||r()<.3){i=Math.max(0,Math.min(th.scale.length*2-1,i+Math.floor(r()*5)-2));const o=Math.floor(i/th.scale.length);m.push(th.root+12+th.scale[i%th.scale.length]+(o?12:0)-12)}else m.push(0)}
+  return m;
+}
+// ---------- audio (synthesized, no asset files) ----------
+let AC=null,master,muted=false,step=0,nextT=0;
+try{muted=localStorage.getItem('recon3d_mute')==='1'}catch(e){}
+$('mute').textContent=muted?'🔇':'🔊';
+function audioInit(){
+  if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=muted?0:.5;master.connect(AC.destination);nextT=AC.currentTime+.1;setInterval(sched,30)}catch(e){return}}
+  if(AC.state==='suspended')AC.resume();
+}
+function tone(f,t0,d,type,v,f2){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+d);g.gain.setValueAtTime(v,t0);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.03)}
+function sfx(f,d,type,delta){if(!AC||muted)return;tone(f,AC.currentTime,d,type,.15,f+delta)}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function sched(){
+  if(!AC||muted)return;
+  const eighth=(60/T.bpm)/2/(1+(state==='play'?(speed-18)/90:0));
+  while(nextT<AC.currentTime+.15){
+    const n=melody.length,s=step%n,m=melody[s];
+    if(m){let len=1;while(melody[(s+len)%n]===0&&len<8)len++;tone(mf(m),nextT,len*eighth*.95,T.wave,.08)}
+    if(step%4===0){tone(mf(T.root-12+(Math.floor(step/4)%2?7:0)),nextT,eighth*3.5,'triangle',.14);tone(140,nextT,.12,'sine',.22,40)}
+    nextT+=eighth;step++;
+  }
+}
+$('mute').onclick=()=>{muted=!muted;if(master)master.gain.value=muted?0:.5;if(!muted&&AC)nextT=AC.currentTime;try{localStorage.setItem('recon3d_mute',muted?'1':'0')}catch(e){}$('mute').textContent=muted?'🔇':'🔊'};
+function applyTheme(i){
+  T=THEMES[i];try{localStorage.setItem('recon3d_theme',i)}catch(e){}
+  scene.background.setHex(T.bg);scene.fog.color.setHex(T.bg);
+  snow.material.color.setHex(T.ground);trackM.color.setHex(T.track);tieM.color.setHex(T.tie);
+  mat.pine.color.setHex(T.deco);mat.red2.color.setHex(T.c1);mat.green.color.setHex(T.c2);mat.santa.color.setHex(T.hat);
+  lightCols.forEach((m,k)=>m.color.setHex(T.lights[k%T.lights.length]));
+  pts.material.color.setHex(T.snow);
+  document.documentElement.style.setProperty('--a',T.a);
+  $('sub').textContent=T.sub;$('coins').textContent=T.coin+' 0';
+  [...$('chips').children].forEach((b,k)=>b.classList.toggle('on',k===i));
+  melody=build(T);step=0;
+}
+THEMES.forEach((th,k)=>{const b=document.createElement('button');b.textContent=th.name;b.onclick=()=>{audioInit();applyTheme(k)};$('chips').appendChild(b)});
+let savedTheme=0;try{savedTheme=+localStorage.getItem('recon3d_theme')||0}catch(e){}
+applyTheme(THEMES[savedTheme]?savedTheme:0);
+
 // ---------- input ----------
-$('play').onclick=start;
+$('play').onclick=()=>{audioInit();start()};addEventListener('pointerdown',audioInit);
 addEventListener('keydown',e=>{
   if(e.repeat)return;
   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code))e.preventDefault();

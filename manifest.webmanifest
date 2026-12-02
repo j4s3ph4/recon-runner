@@ -1,7 +1,7 @@
 {
   "name": "Recon Runner 3D",
   "short_name": "Recon",
-  "description": "3D penguin endless runner",
+  "description": "Self-hosted, open-source 3D Linux penguin endless runner",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
